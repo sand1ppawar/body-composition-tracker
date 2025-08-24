@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Composition Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #e9ecef;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #4facfe;
+        }
+        
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .form-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #4facfe;
+            font-size: 1.3em;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+        
+        .btn.secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .google-sheets-setup {
+            background: #e8f5e8;
+            border: 2px solid #4caf50;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .google-sheets-setup h4 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+        
+        .setup-steps {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+        
+        .setup-steps li {
+            counter-increment: step-counter;
+            margin-bottom: 10px;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .setup-steps li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #4caf50;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .data-table {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Body Composition Tracker</h1>
+            <p>Track your fitness journey with automated data management and visualization</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('data-entry')">Data Entry</button>
+            <button class="tab" onclick="showTab('charts')">Charts & Analysis</button>
+            <button class="tab" onclick="showTab('data-view')">Data History</button>
+            <button class="tab" onclick="showTab('setup')">Google Sheets Setup</button>
+        </div>
+        
+        <!-- Data Entry Tab -->
+        <div id="data-entry" class="tab-content active">
+            <div class="google-sheets-setup">
+                <h4>📊 Google Sheets Integration Status</h4>
+                <div id="sheets-status">
+                    <p>⚠️ Configure Google Sheets API to enable automatic data saving</p>
+                </div>
+            </div>
+            
+            <form id="body-composition-form">
+                <div class="form-section">
+                    <h3>Basic Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="date">Date</label>
+                            <input type="date" id="date" name="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Weight (kg)</label>
+                            <input type="number" id="weight" name="weight" step="0.1" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Subcutaneous Fat (DECREASE) - Measurements</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fat-whole-body">Whole Body</label>
+                            <input type="number" id="fat-whole-body" name="fatWholeBody" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="fat-trunk">Trunk (8-15)</label>
+                            <input type="number" id="fat-trunk" name="fatTrunk" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="fat-arms">Arms</label>
+                            <input type="number" id="fat-arms" name="fatArms" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="fat-legs">Legs</label>
+                            <input type="number" id="fat-legs" name="fatLegs" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Skeleton Muscle Mass (INCREASE) - Measurements</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="muscle-whole-body">Whole Body</label>
+                            <input type="number" id="muscle-whole-body" name="muscleWholeBody" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="muscle-trunk">Trunk</label>
+                            <input type="number" id="muscle-trunk" name="muscleTrunk" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="muscle-arms">Arms</label>
+                            <input type="number" id="muscle-arms" name="muscleArms" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="muscle-legs">Legs</label>
+                            <input type="number" id="muscle-legs" name="muscleLegs" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>Additional Metrics</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fat-percentage">Fat % (M 14-17, F 20-23)</label>
+                            <input type="number" id="fat-percentage" name="fatPercentage" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="body-age">Body Age</label>
+                            <input type="number" id="body-age" name="bodyAge">
+                        </div>
+                        <div class="form-group">
+                            <label for="bmi">BMI (20-23)</label>
+                            <input type="number" id="bmi" name="bmi" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="rm">RM</label>
+                            <input type="number" id="rm" name="rm">
+                        </div>
+                        <div class="form-group">
+                            <label for="vis-fat">VIS-FAT (2-4)</label>
+                            <input type="number" id="vis-fat" name="visFat" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <button type="submit" class="btn">💾 Save Data</button>
+                    <button type="button" class="btn secondary" onclick="loadSampleData()">📊 Load Sample Data</button>
+                    <button type="button" class="btn secondary" onclick="clearForm()">🗑️ Clear Form</button>
+                </div>
+                
+                <div id="form-status"></div>
+            </form>
+        </div>
+        
+        <!-- Charts Tab -->
+        <div id="charts" class="tab-content">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="btn" onclick="generateCharts()">🔄 Refresh Charts</button>
+                <button class="btn secondary" onclick="exportCharts()">📊 Export Charts</button>
+            </div>
+            
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Weight & BMI Trends</div>
+                    <canvas id="weightChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Fat Percentage Progress</div>
+                    <canvas id="fatChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Muscle Mass Development</div>
+                    <canvas id="muscleChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Body Composition Comparison</div>
+                    <canvas id="compositionChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Body Age vs Actual Age</div>
+                    <canvas id="ageChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Visceral Fat Trend</div>
+                    <canvas id="visceralChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data View Tab -->
+        <div id="data-view" class="tab-content">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="btn" onclick="refreshDataView()">🔄 Refresh Data</button>
+                <button class="btn secondary" onclick="exportToCSV()">📁 Export CSV</button>
+            </div>
+            
+            <div class="data-table">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Weight</th>
+                            <th>Fat %</th>
+                            <th>Muscle (Whole)</th>
+                            <th>BMI</th>
+                            <th>Body Age</th>
+                            <th>VIS-FAT</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 20px; color: #666;">
+                                No data available. Add some measurements to see them here.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Setup Tab -->
+        <div id="setup" class="tab-content">
+            <div class="form-section">
+                <h3>Google Sheets API Setup</h3>
+                <div class="google-sheets-setup">
+                    <h4>🔧 Setup Instructions</h4>
+                    <ol class="setup-steps">
+                        <li>Go to Google Cloud Console (console.cloud.google.com)</li>
+                        <li>Create a new project or select existing one</li>
+                        <li>Enable Google Sheets API</li>
+                        <li>Create credentials (API Key or Service Account)</li>
+                        <li>Copy your API key or credentials JSON</li>
+                        <li>Create a new Google Sheet and copy the Sheet ID from URL</li>
+                    </ol>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="api-key">Google Sheets API Key</label>
+                        <input type="text" id="api-key" placeholder="Your API Key">
+                    </div>
+                    <div class="form-group">
+                        <label for="sheet-id">Google Sheet ID</label>
+                        <input type="text" id="sheet-id" placeholder="Sheet ID from URL">
+                    </div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <button class="btn" onclick="testConnection()">🔗 Test Connection</button>
+                    <button class="btn secondary" onclick="setupSheet()">🛠️ Setup Sheet Headers</button>
+                </div>
+                
+                <div id="setup-status"></div>
+            </div>
+            
+            <div class="form-section">
+                <h3>Sample Data</h3>
+                <p>Load sample data based on your sheet to test the application:</p>
+                <div style="text-align: center;">
+                    <button class="btn" onclick="loadDataFromGoogleSheets()">📥 Load from Google Sheets</button>
+                    <button class="btn secondary" onclick="loadSampleData()">📊 Load Sample Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global data storage
+        let bodyCompositionData = [];
+        let charts = {};
+        
+        // Sample data from the sheet
+        const sampleData = [
+            {date: '2024-12-15', weight: 64.5, fatWholeBody: 18.3, fatTrunk: 16.3, fatArms: 26.4, fatLegs: 26.5, muscleWholeBody: 36.3, muscleTrunk: 22.8, muscleArms: 37.1, muscleLegs: 47.6, fatPercentage: 26.7, bodyAge: 40, bmi: 24.0, rm: 1494, visFat: 9.0},
+            {date: '2024-12-20', weight: 64.1, fatWholeBody: 17.9, fatTrunk: 16.0, fatArms: 25.8, fatLegs: 25.8, muscleWholeBody: 30.3, muscleTrunk: 23.0, muscleArms: 37.2, muscleLegs: 47.7, fatPercentage: 26.2, bodyAge: 40, bmi: 23.8, rm: 1487, visFat: 8.5},
+            {date: '2025-01-05', weight: 63.0, fatWholeBody: 17.4, fatTrunk: 15.4, fatArms: 25.1, fatLegs: 25.0, muscleWholeBody: 30.7, muscleTrunk: 23.5, muscleArms: 37.5, muscleLegs: 48.0, fatPercentage: 25.5, bodyAge: 39, bmi: 23.4, rm: 1475, visFat: 8.0},
+            {date: '2025-01-17', weight: 63.4, fatWholeBody: 18.0, fatTrunk: 16.0, fatArms: 26.0, fatLegs: 26.0, muscleWholeBody: 30.4, muscleTrunk: 22.9, muscleArms: 37.1, muscleLegs: 47.7, fatPercentage: 26.4, bodyAge: 40, bmi: 23.6, rm: 1477, visFat: 8.5},
+            {date: '2025-01-21', weight: 63.4, fatWholeBody: 16.9, fatTrunk: 15.1, fatArms: 24.3, fatLegs: 24.2, muscleWholeBody: 30.9, muscleTrunk: 23.9, muscleArms: 37.5, muscleLegs: 48.2, fatPercentage: 24.7, bodyAge: 40, bmi: 23.9, rm: 1498, visFat: 8.5}
+        ];
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Load any existing data
+            loadDataFromStorage();
+            
+            // Generate initial charts
+            generateCharts();
+        });
+        
+        // Tab functionality
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+        
+        // Configuration - Replace with your Google Apps Script Web App URL
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+        
+        // Form submission
+        document.getElementById('body-composition-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {};
+            
+            for (let [key, value] = formData.entries()) {
+                data[key] = value;
+            }
+            
+            // Show loading
+            showStatus('form-status', 'Saving data...', 'loading');
+            
+            try {
+                // Save to Google Sheets via Apps Script
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Add to local storage
+                    bodyCompositionData.push(data);
+                    saveDataToStorage();
+                    
+                    // Show success message
+                    showStatus('form-status', 'Data saved to Google Sheets successfully!', 'success');
+                    
+                    // Refresh charts and data view
+                    generateCharts();
+                    refreshDataView();
+                    
+                    // Clear form
+                    this.reset();
+                    document.getElementById('date').valueAsDate = new Date();
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Error saving data:', error);
+                
+                // Still save locally as backup
+                bodyCompositionData.push(data);
+                saveDataToStorage();
+                
+                showStatus('form-status', 'Data saved locally. Google Sheets sync failed: ' + error.message, 'error');
+                
+                // Refresh charts and data view
+                generateCharts();
+                refreshDataView();
+            }
+        });
+        
+        // Load data from Google Sheets
+        async function loadDataFromGoogleSheets() {
+            try {
+                showStatus('setup-status', 'Loading data from Google Sheets...', 'loading');
+                
+                const response = await fetch(GOOGLE_SCRIPT_URL);
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    bodyCompositionData = result.data.map(row => ({
+                        date: formatDate(row.Date),
+                        weight: row.Weight,
+                        fatWholeBody: row['Fat Whole Body'],
+                        fatTrunk: row['Fat Trunk'],
+                        fatArms: row['Fat Arms'],
+                        fatLegs: row['Fat Legs'],
+                        muscleWholeBody: row['Muscle Whole Body'],
+                        muscleTrunk: row['Muscle Trunk'],
+                        muscleArms: row['Muscle Arms'],
+                        muscleLegs: row['Muscle Legs'],
+                        fatPercentage: row['Fat Percentage'],
+                        bodyAge: row['Body Age'],
+                        bmi: row.BMI,
+                        rm: row.RM,
+                        visFat: row['VIS-FAT']
+                    }));
+                    
+                    saveDataToStorage();
+                    generateCharts();
+                    refreshDataView();
+                    
+                    showStatus('setup-status', `Loaded ${bodyCompositionData.length} records from Google Sheets!`, 'success');
+                } else {
+                    throw new Error(result.message || 'Failed to load data');
+                }
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showStatus('setup-status', 'Failed to load data from Google Sheets: ' + error.message, 'error');
+            }
+        }
+        
+        // Format date helper
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toISOString().split('T')[0];
+        }
+        
+        // Clear form
+        function clearForm() {
+            document.getElementById('body-composition-form').reset();
+            document.getElementById('date').valueAsDate = new Date();
+        }
+        
+        // Generate charts
+        function generateCharts() {
+            if (bodyCompositionData.length === 0) {
+                return;
+            }
+            
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+            
+            const dates = bodyCompositionData.map(d => new Date(d.date).toLocaleDateString());
+            
+            // Weight & BMI Chart
+            const weightCtx = document.getElementById('weightChart').getContext('2d');
+            charts.weight = new Chart(weightCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Weight (kg)',
+                            data: bodyCompositionData.map(d => parseFloat(d.weight) || 0),
+                            borderColor: '#4facfe',
+                            backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'BMI',
+                            data: bodyCompositionData.map(d => parseFloat(d.bmi) || 0),
+                            borderColor: '#00f2fe',
+                            backgroundColor: 'rgba(0, 242, 254, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Weight (kg)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'BMI' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+            
+            // Fat Percentage Chart
+            const fatCtx = document.getElementById('fatChart').getContext('2d');
+            charts.fat = new Chart(fatCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Fat Percentage',
+                        data: bodyCompositionData.map(d => parseFloat(d.fatPercentage) || 0),
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Fat Percentage (%)' }
+                        }
+                    }
+                }
+            });
+            
+            // Muscle Mass Chart
+            const muscleCtx = document.getElementById('muscleChart').getContext('2d');
+            charts.muscle = new Chart(muscleCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Whole Body',
+                            data: bodyCompositionData.map(d => parseFloat(d.muscleWholeBody) || 0),
+                            borderColor: '#4ecdc4',
+                            backgroundColor: 'rgba(78, 205, 196, 0.1)'
+                        },
+                        {
+                            label: 'Arms',
+                            data: bodyCompositionData.map(d => parseFloat(d.muscleArms) || 0),
+                            borderColor: '#45b7d1',
+                            backgroundColor: 'rgba(69, 183, 209, 0.1)'
+                        },
+                        {
+                            label: 'Legs',
+                            data: bodyCompositionData.map(d => parseFloat(d.muscleLegs) || 0),
+                            borderColor: '#96ceb4',
+                            backgroundColor: 'rgba(150, 206, 180, 0.1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Muscle Mass (kg)' }
+                        }
+                    }
+                }
+            });
+            
+            // Body Composition Comparison
+            const compositionCtx = document.getElementById('compositionChart').getContext('2d');
+            const latestData = bodyCompositionData[bodyCompositionData.length - 1];
+            charts.composition = new Chart(compositionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Muscle Mass', 'Fat Mass', 'Other'],
+                    datasets: [{
+                        data: [
+                            parseFloat(latestData.muscleWholeBody) || 0,
+                            parseFloat(latestData.fatWholeBody) || 0,
+                            (parseFloat(latestData.weight) || 0) - (parseFloat(latestData.muscleWholeBody) || 0) - (parseFloat(latestData.fatWholeBody) || 0)
+                        ],
+                        backgroundColor: ['#4ecdc4', '#ff6b6b', '#ffd93d'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Body Age Chart
+            const ageCtx = document.getElementById('ageChart').getContext('2d');
+            charts.age = new Chart(ageCtx, {
+                type: 'line',
